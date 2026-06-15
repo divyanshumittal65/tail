@@ -1,65 +1,124 @@
-import Image from "next/image";
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { getEmployees } from "@/services/employeeApi";
+import EmployeeCard from "@/components/EmployeeCard";
+import SearchBar from "@/components/SearchBar";
+import DepartmentFilter from "@/components/DepartmentFilter";
+import Pagination from "@/components/Pagination";
 
 export default function Home() {
+
+  const [employees, setEmployees] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [department, setDepartment] = useState("All");
+  const [currentPage, setCurrentPage] = useState(1);
+  const employeesPerPage = 8;
+  useEffect(() => {
+  setCurrentPage(1);
+}, [searchTerm, department]);
+  useEffect(() => {
+    async function loadEmployees() {
+      try {
+        const data = await getEmployees();
+        setEmployees(data.users);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    };
+  loadEmployees();
+  }, []);
+  const departments = [
+  ...new Set(
+    employees.map(
+      (employee) => employee.company.department
+    )
+  ),
+];
+const filteredEmployees = useMemo(() => {
+  return employees.filter((employee) => {
+    const fullName =
+      `${employee.firstName} ${employee.lastName}`.toLowerCase();
+
+    const matchesSearch =
+      fullName.includes(searchTerm.toLowerCase());
+
+    const matchesDepartment =
+      department === "All" ||
+      employee.company.department === department;
+
+    return matchesSearch && matchesDepartment;
+  });
+}, [employees, searchTerm, department]);
+const totalPages = Math.ceil(
+  filteredEmployees.length / employeesPerPage
+);
+
+const startIndex =
+  (currentPage - 1) * employeesPerPage;
+
+const paginatedEmployees =
+  filteredEmployees.slice(
+    startIndex,
+    startIndex + employeesPerPage
+  );
+
+  if (loading) {
+    return <h1 className="p-5">Loading...</h1>;
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <main>
+    <div className="flex justify-between shadow-lg p-8 mb-6">
+      <h1 className="text-3xl font-bold mb-6">
+        Employee Directory
+      </h1>
+      <nav className="">
+
+    
+      
+  <div className="flex flex-col md:flex-row gap-4 mb-6">
+
+  <SearchBar
+    searchTerm={searchTerm}
+    setSearchTerm={setSearchTerm}
+    />
+  <div>
+
+  <DepartmentFilter
+    departments={departments}
+    department={department}
+    setDepartment={setDepartment}
+    />
     </div>
+</div>
+</nav>
+</div>
+<div className="p-4">
+{filteredEmployees.length === 0 ? (
+  <p className="text-center text-gray-500">
+    No employees found.
+  </p>
+) : (
+  <div>
+  <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    {paginatedEmployees.map((employee) => (
+      <EmployeeCard
+      key={employee.id}
+      employee={employee}
+      />
+    ))}
+  </div>
+  <Pagination
+      currentPage={currentPage}
+      totalPages={totalPages}
+      setCurrentPage={setCurrentPage}
+    />
+    </div>
+)}
+</div>
+    </main>
   );
 }

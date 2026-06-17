@@ -9,7 +9,6 @@ export default function SignupForm() {
 
   const [formData, setFormData] = useState({
     fullName: "",
-    employeeId: "",
     email: "",
     password: "",
     confirmPassword: "",
@@ -53,14 +52,6 @@ export default function SignupForm() {
         name="fullName"
         placeholder="Full Name"
         value={formData.fullName}
-        onChange={handleChange}
-        className="w-full border p-3 rounded"
-      />
-
-      <input
-        name="employeeId"
-        placeholder="Employee ID"
-        value={formData.employeeId}
         onChange={handleChange}
         className="w-full border p-3 rounded"
       />
